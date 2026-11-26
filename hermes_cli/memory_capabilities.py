@@ -15,6 +15,7 @@ CAPABILITY_FILE = "memory_capabilities.json"
 PROTOCOL_REFERENCE = "docs/memory/AGENT_MEMORY_ONBOARDING.md"
 LEVELS = frozenset({"NONE", "READ", "READ_WRITE"})
 MAX_JOURNAL_CHARS = 4000
+LEGACY_PARTICIPANTS = {"hermes-chief": "hermes"}
 _ID = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
 
 
@@ -103,15 +104,35 @@ def load_capabilities(profile_dir: Path | None = None) -> MemoryCapabilities | N
     return MemoryCapabilities.create(**data)
 
 
+def legacy_participant_id(profile_dir: Path | None = None) -> str | None:
+    """Return the explicitly allowlisted identity for a pre-capability profile.
+
+    This compatibility map preserves approved legacy Hermes access without
+    treating an absent capability file as unrestricted access for new agents.
+    """
+    if profile_dir is None:
+        from hermes_constants import get_hermes_home
+        profile_dir = get_hermes_home()
+    if (profile_dir / CAPABILITY_FILE).exists():
+        return None
+    return LEGACY_PARTICIPANTS.get(profile_dir.name)
+
+
 def submit_bounded_journal(content: str, *, participant_id: str, profile_dir: Path | None = None) -> Path:
     caps = load_capabilities(profile_dir)
-    if caps is None:
-        raise MemoryCapabilityError("profile has no approved memory capability")
-    caps.authorize_journal(participant_id, content)
+    if caps is not None:
+        caps.authorize_journal(participant_id, content)
+        journal_identity = caps.participant_id
+    else:
+        journal_identity = legacy_participant_id(profile_dir)
+        if journal_identity is None or participant_id != journal_identity:
+            raise MemoryCapabilityError("legacy profile journal identity is not allowlisted")
+        if len(content) > MAX_JOURNAL_CHARS:
+            raise MemoryCapabilityError("journal entry exceeds the bounded size limit")
     profile_dir = profile_dir or __import__("hermes_constants").get_hermes_home()
     journal_dir = profile_dir / "memories" / "journals"
     journal_dir.mkdir(parents=True, exist_ok=True)
-    path = journal_dir / f"{caps.participant_id}.jsonl"
+    path = journal_dir / f"{journal_identity}.jsonl"
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"participant_id": caps.participant_id, "content": content}) + "\n")
+        handle.write(json.dumps({"participant_id": journal_identity, "content": content}) + "\n")
     return path

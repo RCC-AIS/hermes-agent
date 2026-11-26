@@ -33,3 +33,13 @@ def test_journal_cannot_impersonate_or_exfiltrate(tmp_path):
         submit_bounded_journal("api_key=fixture-secret", participant_id="fixture-agent", profile_dir=tmp_path)
     with pytest.raises(MemoryCapabilityError):
         submit_bounded_journal("x" * 4001, participant_id="fixture-agent", profile_dir=tmp_path)
+
+
+def test_legacy_hermes_without_capability_file_keeps_explicit_compatibility(tmp_path):
+    profile = tmp_path / "hermes-chief"
+    profile.mkdir()
+    assert not (profile / "memory_capabilities.json").exists()
+    journal = submit_bounded_journal("sanitized legacy fixture", participant_id="hermes", profile_dir=profile)
+    assert journal.name == "hermes.jsonl"
+    with pytest.raises(MemoryCapabilityError):
+        submit_bounded_journal("fixture", participant_id="codex", profile_dir=profile)

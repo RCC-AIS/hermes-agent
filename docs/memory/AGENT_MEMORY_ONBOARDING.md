@@ -3,6 +3,12 @@
 New Hermes profiles receive `memory_capabilities.json` at creation time. The
 default is `NONE`; an explicit approval is required for `READ` or `READ_WRITE`.
 
+Compatibility rule: an approved pre-capability `hermes-chief` profile with no
+capability file retains its existing built-in memory access and may submit a
+bounded journal only as the trusted legacy participant `hermes`. Absence is
+not a default for newly created profiles; new profiles always receive an
+explicit `NONE` record.
+
 * `NONE`: no shared-memory retrieval or journal submission.
 * `READ`: bounded retrieval only.
 * `READ_WRITE`: bounded retrieval and bounded journal submission under the
