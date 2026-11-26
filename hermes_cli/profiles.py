@@ -1341,6 +1341,9 @@ def create_profile(
     name: str, clone_from: Optional[str] = None, clone_all: bool = False, clone_config: bool = False,
     no_alias: bool = False, no_skills: bool = False, description: Optional[str] = None,
     clone_channels: bool = False, sync_imports: bool = False, soul: Optional[str] = None, seed_model: bool = True,
+    memory_participation: str = "NONE", participant_id: Optional[str] = None,
+    agent_role: str = "agent", retrieval_scope: str = "none",
+    cross_agent_learning_eligibility: str = "none",
 ) -> Path:
     """Create a new profile directory and return its path.
 
@@ -1412,6 +1415,10 @@ def create_profile(
             if stripped:
                 logger.info("profile %s: cloned without messaging channels %s", canon, stripped)
         finish_profile_layout(staging, no_skills=no_skills, clone_all=clone_all, description=description, soul=soul)
+        from hermes_cli.memory_capabilities import write_capabilities
+        write_capabilities(staging, participant_id=participant_id or canon, role=agent_role,
+                           level=memory_participation, retrieval_scope=retrieval_scope,
+                           cross_agent_learning_eligibility=cross_agent_learning_eligibility)
         publish_staging(staging, profile_dir, lambda: _profile_exists_error(canon))
     except BaseException:
         discard_unpublished_vault_key(clone_key)

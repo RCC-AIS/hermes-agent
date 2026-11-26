@@ -59,6 +59,11 @@ def build_profile_parser(subparsers, *, cmd_profile: Callable) -> None:
         help="One- or two-sentence description of what this profile is good at. "
              "Used by the kanban decomposer to route tasks based on role instead "
              "of profile name alone. Skip and add later via `hermes profile describe`.")
+    profile_create.add_argument("--memory-participation", choices=("NONE", "READ", "READ_WRITE"), default="NONE")
+    profile_create.add_argument("--participant-id", default=None)
+    profile_create.add_argument("--agent-role", default="agent")
+    profile_create.add_argument("--retrieval-scope", default="none")
+    profile_create.add_argument("--cross-agent-learning-eligibility", default="none")
 
     profile_delete = profile_subparsers.add_parser("delete", help="Delete a profile")
     profile_delete.add_argument("profile_name", help="Profile to delete")

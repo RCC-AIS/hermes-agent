@@ -44,6 +44,20 @@ from tools.memory_tool_store import (
     ENTRY_DELIMITER, FAILURE_CLASS, MEMORY_BLOCK_HEADERS, PATCH_DROP_HINT, MemoryStore, _scan_memory_content)
 
 
+def retrieve_memory(*, target: str = "memory", profile_dir: Path | None = None) -> list[str]:
+    """Bounded relevance hook for approved READ/READ_WRITE profiles.
+
+    Callers must apply relevance filtering before presenting results; this helper never
+    exposes the whole vault and never returns USER.md for cross-agent retrieval.
+    """
+    from hermes_cli.memory_capabilities import load_capabilities
+    caps = load_capabilities(profile_dir)
+    if caps is not None:
+        caps.authorize("retrieve", participant_id=caps.participant_id)
+    store = load_on_disk_store()
+    return list(store.memory_entries if target == "memory" else ())[:20]
+
+
 def load_on_disk_store() -> MemoryStore:
     """Fresh on-disk MemoryStore with configured limits/flags for contexts with no live
     agent (gateway, Desktop, ``/memory``) so approvals enforce the SAME caps as
@@ -53,10 +67,13 @@ def load_on_disk_store() -> MemoryStore:
         config = load_config() or {}
         mem_cfg = get_builtin_memory_config(config)
         memory_enabled, user_profile_enabled = get_builtin_memory_store_flags(config)
+        from hermes_cli.memory_capabilities import load_capabilities
         store = MemoryStore(int(mem_cfg.get("memory_char_limit", 2200)), int(mem_cfg.get("user_char_limit", 1375)),
-                            memory_enabled=memory_enabled, user_profile_enabled=user_profile_enabled)
+                            memory_enabled=memory_enabled, user_profile_enabled=user_profile_enabled,
+                            capabilities=load_capabilities())
     except Exception:
-        store = MemoryStore()  # config optional — fall back to defaults rather than break /memory
+        from hermes_cli.memory_capabilities import load_capabilities
+        store = MemoryStore(capabilities=load_capabilities())  # config optional — fall back to defaults rather than break /memory
     store.load_from_disk()
     return store
 
@@ -227,6 +244,15 @@ def memory_tool(action: str | None = None, target: str = "memory", content: str 
     aliases ``content``."""
     if store is None:
         return tool_error("Memory is not available. It may be disabled in config or this environment.", success=False)
+    caps = getattr(store, "capabilities", None)
+    if caps is not None:
+        try:
+            if not action and not operations:
+                caps.authorize("retrieve", participant_id=caps.participant_id)
+            elif target in ("memory", "user"):
+                raise PermissionError("profile memory capabilities do not permit USER.md/MEMORY.md writes; use the bounded journal helper")
+        except PermissionError as exc:
+            return tool_error(str(exc), success=False)
     token = FAILURE_CLASS.set("other")
     try:
         outcome, result = _memory_tool(action, target, content, old_text, new_text, operations, store)

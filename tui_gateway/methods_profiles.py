@@ -328,7 +328,12 @@ def _(rid, params: dict) -> dict:
         alias=not is_truthy_value(params.get("no_alias", False)),
         mirror_credentials=is_truthy_value(params.get("mirror_credentials"), True),
         share_auth=is_truthy_value(params.get("share_auth"), True),
-        model=model, provider=provider)
+        model=model, provider=provider,
+        memory_participation=str(params.get("memory_participation") or "NONE"),
+        participant_id=str(params.get("participant_id") or "") or None,
+        agent_role=str(params.get("agent_role") or "agent"),
+        retrieval_scope=str(params.get("retrieval_scope") or "none"),
+        cross_agent_learning_eligibility=str(params.get("cross_agent_learning_eligibility") or "none"))
     try:
         result = provision_profile(request)
         receipt = ProfileCreateReceipt.of(request, result) if is_truthy_value(params.get("report", False)) else None

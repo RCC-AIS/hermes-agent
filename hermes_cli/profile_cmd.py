@@ -228,7 +228,11 @@ def _profile_create(args):
         clone_channels=clone_channels, sync_imports=sync_imports,
         alias=not no_alias, quiet=False,
         mirror_credentials=not getattr(args, "no_credentials", False),
-        share_auth=not getattr(args, "isolated_auth", False))
+        share_auth=not getattr(args, "isolated_auth", False),
+        memory_participation=getattr(args, "memory_participation", "NONE"),
+        participant_id=getattr(args, "participant_id", None), agent_role=getattr(args, "agent_role", "agent"),
+        retrieval_scope=getattr(args, "retrieval_scope", "none"),
+        cross_agent_learning_eligibility=getattr(args, "cross_agent_learning_eligibility", "none"))
     try:
         # A gateway serving this terminal makes the profile (one HERMES_TUI_GATEWAY_URL names always
         # does); with none it is made here. Either way the receipt below is read where it was made.

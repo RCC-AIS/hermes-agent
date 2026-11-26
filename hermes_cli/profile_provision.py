@@ -72,6 +72,11 @@ class ProfileCreateRequest:
     model_validate_in: Optional[Path] = None  # home whose catalog vouches for the pick (default: the profile)
     mcp_servers: tuple = ()            # hermes_cli.web_models.MCPServerCreate entries
     keep_skills: tuple[str, ...] = ()  # non-empty: disable every installed skill not listed
+    memory_participation: str = "NONE"
+    participant_id: Optional[str] = None
+    agent_role: str = "agent"
+    retrieval_scope: str = "none"
+    cross_agent_learning_eligibility: str = "none"
 
     @property
     def fresh(self) -> bool:
@@ -234,6 +239,9 @@ def provision_profile(request: ProfileCreateRequest) -> ProvisionResult:
             clone_config=request.clone_config, no_skills=request.no_skills,
             description=request.description, clone_channels=request.clone_channels,
             sync_imports=request.sync_imports, soul=request.soul, seed_model=request.mirror_credentials,
+            memory_participation=request.memory_participation, participant_id=request.participant_id,
+            agent_role=request.agent_role, retrieval_scope=request.retrieval_scope,
+            cross_agent_learning_eligibility=request.cross_agent_learning_eligibility,
         )
     result = ProvisionResult(path=path)
 
