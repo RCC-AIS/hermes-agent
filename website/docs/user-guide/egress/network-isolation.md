@@ -158,6 +158,28 @@ http_access deny all
 
 Adjust the allowlist to match your LLM provider and messaging platform.
 
+### RCC-AIS Hermes Chief pilot
+
+The RCC-AIS Hermes Chief deployment keeps the agent on Docker `internal`
+networks with no direct external DNS or internet route. A dual-homed Squid
+container is the sole egress bridge. Its current Phase 1 policy permits
+`.openrouter.ai`, `auth.openai.com`, and `chatgpt.com` only through HTTPS
+CONNECT on TCP 443. OpenAI/Codex traffic is end-to-end TLS tunneled; TLS
+interception and SSL bump are not used. `169.254.169.254` and other
+non-allowlisted destinations remain denied.
+
+This narrow policy supports OpenAI subscription OAuth, token refresh, Codex
+inference, and the Codex model catalog without enabling general web access.
+Broader research, GitHub, MCP, SaaS, and download access require separate
+approval and policy work. The deployed policy is owned by the
+`RCC-AIS/hermes-runtime` repository's `egress/squid.conf`; the runtime image
+must not be treated as the source of truth.
+
+Material AI Stack changes require reconciled Plane/GitHub tracking where the
+project convention requires it, canonical documentation, validation evidence,
+and commit references before they are considered complete. Emergency changes
+may be implemented first but must be reconciled immediately afterward.
+
 ## Validating the Setup
 
 After bringing up the stack, verify isolation:
