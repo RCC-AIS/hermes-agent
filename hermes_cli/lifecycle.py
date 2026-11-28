@@ -57,6 +57,10 @@ def has_hook(hook_name: str) -> bool:
 
     if safe_worker_enabled():
         return False
+    if hook_name in {"post_api_request", "api_request_error", "post_auxiliary_call"}:
+        # Native inference governance is always eligible, even when optional
+        # shared-metrics collection is disabled for the profile.
+        return True
     try:
         from hermes_cli.observability import handles_hook
 
