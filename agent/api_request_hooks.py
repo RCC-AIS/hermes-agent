@@ -184,7 +184,7 @@ class ApiRequestHooksMixin:
                 provider=self.provider,
                 requested_provider=getattr(self, "requested_provider", None),
                 requested_model=getattr(self, "model", None),
-                reasoning_effort=getattr(self, "reasoning_effort", None),
+                reasoning_effort=(getattr(self, "reasoning_config", {}) or {}).get("effort"),
                 base_url=self.base_url,
                 api_mode=self.api_mode,
                 api_call_count=api_call_count,

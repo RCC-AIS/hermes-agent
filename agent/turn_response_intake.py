@@ -89,7 +89,7 @@ def _fire_post_api_request_hook(
                 provider=agent.provider,
                 requested_provider=getattr(agent, "requested_provider", None),
                 requested_model=getattr(agent, "model", None),
-                reasoning_effort=getattr(agent, "reasoning_effort", None),
+                reasoning_effort=(getattr(agent, "reasoning_config", {}) or {}).get("effort"),
                 fallback_used=bool(getattr(agent, "_provider_fallback_active", False)),
                 fallback_route=getattr(agent, "_provider_fallback_route", None),
                 fallback_from=getattr(agent, "_inference_fallback_from", None),
