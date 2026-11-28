@@ -34,6 +34,11 @@ def invoke_hook(hook_name: str, **kwargs: Any) -> list[Any]:
     if safe_worker_enabled():
         return []
     _observe(hook_name, **kwargs)
+    try:
+        from hermes_cli.observability.inference_ledger import record_lifecycle
+        record_lifecycle(hook_name, **kwargs)
+    except Exception:
+        logger.warning("Inference governance observer failed", exc_info=True)
     return _plugin_hooks(hook_name, **kwargs)
 
 
