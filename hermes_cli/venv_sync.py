@@ -57,6 +57,11 @@ def check_runtime(project_root: Path) -> str | None:
         return None  # A developer's checkout does not owe managed products.
 
     problems = pm.activate()
+    # Docker images ship prebuilt frontend artifacts and intentionally do not
+    # activate pnpm's host-side PM store at startup.  The final image still
+    # carries pnpm for diagnostics, but it is not a mutable managed install.
+    if (Path(project_root) / ".install_method").read_text(encoding="utf-8").strip() == "docker":
+        problems = [problem for problem in problems if not problem.startswith("pnpm:")]
     if not problems:
         return None
     steward = sealed_steward(Path(project_root))

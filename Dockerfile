@@ -482,6 +482,10 @@ COPY --chmod=0755 docker/cont-init.d/02-reconcile-profiles /etc/cont-init.d/02-r
 
 # ---------- Runtime ----------
 ENV HERMES_WEB_DIST=/opt/hermes/hermes_cli/web_dist
+# The startup integrity check verifies all pinned PM tools, including pnpm.
+# Keep pnpm in the sealed runtime even though the prebuilt TUI does not need
+# to install workspace dependencies at launch.
+RUN python3 -c 'import shutil; from pathlib import Path; from pm import ensure, installed_package; ensure("pnpm", explicit=True); src=installed_package("pnpm").binary; shutil.copy2(src, "/usr/local/bin/pnpm"); Path("/usr/local/bin/pnpm").chmod(0o755)' && pnpm --version
 # Point the TUI launcher at the prebuilt bundle baked at build time (the
 # frontend_build stage's scripts/build/tui.mjs product). This makes
 # _make_tui_argv take the prebuilt-bundle fast path
