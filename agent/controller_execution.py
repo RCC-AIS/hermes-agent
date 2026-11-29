@@ -51,6 +51,10 @@ class ControllerExecutionClient:
         self.emit("request_received" if admitted else "execution_event", "Received",
                   operator_request=str(message), task_classification="conversation_or_actionable")
 
+    def failed(self, exc: BaseException) -> None:
+        """Record a bounded failure category without persisting exception text."""
+        self.emit("request_failed", "Failed", error_type=type(exc).__name__[:200])
+
     def emit(self, event_type: str, status: str, **fields: Any) -> None:
         """Queue before delivery; telemetry failure never replaces a turn."""
         if not self.enabled:

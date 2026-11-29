@@ -226,7 +226,8 @@ class TurnFacadeMixin:
             if task_started and not task_finished:
                 task_finished = True
                 finish_task_run(**task_context, error=exc)
-            emit_event(execution_client, "request_failed", "Failed", error=str(exc))
+            if execution_client is not None:
+                execution_client.failed(exc)
             raise
         finally:
             try:

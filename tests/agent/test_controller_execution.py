@@ -118,3 +118,20 @@ def test_unwritable_pending_delivery_is_fail_open(tmp_path, monkeypatch, caplog)
     ControllerExecutionClient(agent).emit("request_received", "Received", operator_request="private-canary")
     assert "private-canary" not in caplog.text
     assert "pending/unavailable" in caplog.text
+
+
+def test_failed_event_records_exception_class_without_exception_text(tmp_path, monkeypatch):
+    """Failure evidence must remain useful without persisting arbitrary exception text."""
+    home = tmp_path / "profiles" / "hermes-chief"
+    agent = _Agent()
+    agent._session_db = SimpleNamespace(db_path=home / "state.db")
+    monkeypatch.setenv("HERMES_CONTROLLER_BASE_URL", "http://127.0.0.1:1")
+
+    ControllerExecutionClient(agent).failed(RuntimeError("signed-url-private-canary"))
+
+    pending = list((home / "logs" / "controller-pending").glob("*.json"))
+    assert len(pending) == 1
+    row = json.loads(pending[0].read_text())
+    assert row["event_type"] == "request_failed"
+    assert row["error_type"] == "RuntimeError"
+    assert "signed-url-private-canary" not in pending[0].read_text()
