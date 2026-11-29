@@ -12,6 +12,7 @@ from contextvars import ContextVar
 from typing import Any, Dict, Generator, Iterator, List, Optional
 
 from agent.lazy_forward import forward as _forward
+from agent.controller_execution import ControllerExecutionClient, emit_event
 
 # Same logger name as the origin module so log records / caplog filters are unchanged.
 logger = logging.getLogger("run_agent")
@@ -100,8 +101,11 @@ class TurnFacadeMixin:
         token = affinity_token = acct_token = None
         task_started = task_finished = False
         relay_outcome = "failed"
+        execution_client = None
 
         try:
+            execution_client = ControllerExecutionClient(self)
+            execution_client.received(user_message)
             # First statement of the try so the finally's note_turn_finished balances every exit.
             _review_queue.note_turn_started()
             admission = admit_durable_turn_lease(
@@ -109,6 +113,8 @@ class TurnFacadeMixin:
                 conversation_history=conversation_history,
             )
             if admission.early_result is not None:
+                emit_event(execution_client, "request_interrupted", "Blocked", task_id=effective_task_id,
+                           result={"reason": "turn_not_admitted"})
                 carry_unadmitted_user_message(
                     admission.early_result, user_message, persist_user_message,
                     timestamp=persist_user_timestamp, display_kind=persist_user_display_kind,
@@ -119,6 +125,7 @@ class TurnFacadeMixin:
                 )
                 return admission.early_result
             lease = admission.lease
+            execution_client.received(user_message, admitted=True)
             conversation_history = admission.conversation_history
 
             relay_session_cwd, relay_turn_cwd = resolve_relay_scope_cwds(
@@ -197,6 +204,13 @@ class TurnFacadeMixin:
             if task_started:
                 task_finished = True
                 finish_task_run(**task_context, result=result)
+            emit_event(
+                execution_client, "request_completed", "Completed" if relay_outcome == "success" else "Failed",
+                task_id=effective_task_id,
+                verification={"completed": bool(terminal.get("completed")),
+                              "failed": bool(terminal.get("failed"))},
+                result={"outcome": relay_outcome},
+            )
             return result
         except BaseException as exc:
             if isinstance(exc, (KeyboardInterrupt, InterruptedError)) or (
@@ -212,6 +226,8 @@ class TurnFacadeMixin:
             if task_started and not task_finished:
                 task_finished = True
                 finish_task_run(**task_context, error=exc)
+            if execution_client is not None:
+                execution_client.failed(exc)
             raise
         finally:
             try:
